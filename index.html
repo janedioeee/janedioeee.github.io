@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VERTEX.AI — Portfolio</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=VT323&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0a; --fg: #e8e8e8; --dim: #555; --accent: #ffffff;
+    --muted: #888; --border: #2a2a2a; --highlight: #1a1a1a;
+    --green: #4dff91; --red: #ff4d4d; --blue: #4da6ff; --yellow: #ffd24d;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html { scroll-behavior:smooth; }
+  body {
+    background:var(--bg); color:var(--fg);
+    font-family:'Share Tech Mono',monospace;
+    font-size:14px; line-height:1.6; min-height:100vh; overflow-x:hidden;
+  }
+  body::before {
+    content:''; position:fixed; inset:0;
+    background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.08) 2px,rgba(0,0,0,0.08) 4px);
+    pointer-events:none; z-index:9999;
+  }
+  body::after {
+    content:''; position:fixed; inset:0;
+    background:radial-gradient(ellipse at center,transparent 60%,rgba(0,0,0,0.7) 100%);
+    pointer-events:none; z-index:9998;
+  }
+
+  /* ── BOOT ── */
+  #boot {
+    position:fixed; inset:0; background:var(--bg); z-index:999;
+    display:flex; flex-direction:column; justify-content:center;
+    align-items:flex-start; padding:10vw; transition:opacity 0.6s ease;
+  }
+  #boot.fade-out { opacity:0; pointer-events:none; }
+  .boot-line { opacity:0; animation:bootIn 0.1s forwards; font-size:clamp(11px,1.3vw,14px); margin-bottom:2px; }
+  .boot-line.ok::after   { content:' [OK]';   color:var(--green); }
+  .boot-line.fail::after { content:' [FAIL]'; color:var(--red);   }
+  .boot-line.warn::after { content:' [WARN]'; color:var(--yellow);}
+  @keyframes bootIn { to { opacity:1; } }
+
+  /* ── LAYOUT ── */
+  #app { opacity:0; transition:opacity 0.8s ease; max-width:900px; margin:0 auto; padding:40px 24px 80px; }
+  #app.visible { opacity:1; }
+
+  /* ── WINDOW ── */
+  .window { border:1px solid var(--border); margin-bottom:32px; }
+  .window-bar {
+    background:var(--highlight); border-bottom:1px solid var(--border);
+    padding:8px 16px; display:flex; align-items:center; gap:12px;
+    font-size:12px; color:var(--muted); user-select:none;
+  }
+  .win-dots { display:flex; gap:6px; }
+  .win-dot  { width:10px; height:10px; border-radius:50%; background:var(--border); }
+  .win-title{ flex:1; text-align:center; letter-spacing:0.15em; }
+  .window-body { padding:24px 28px; }
+
+  /* ── PROMPT ── */
+  .prompt { display:flex; align-items:flex-start; gap:8px; margin-bottom:6px; }
+  .prompt-user { color:var(--green); white-space:nowrap; }
+  .prompt-path { color:var(--blue);  white-space:nowrap; }
+  .prompt-sym  { color:var(--accent);white-space:nowrap; }
+  .prompt-cmd  { color:var(--fg); }
+
+  /* ── HERO ── */
+  .hero-title {
+    font-family:'VT323',monospace; font-size:clamp(42px,9vw,90px);
+    line-height:1; color:var(--accent); letter-spacing:0.05em; margin-bottom:4px;
+    text-shadow:0 0 40px rgba(255,255,255,0.12);
+  }
+  .hero-sub  { color:var(--muted); font-size:12px; letter-spacing:0.3em; margin-bottom:24px; }
+  .hero-desc { color:var(--fg); max-width:520px; line-height:1.8; margin-bottom:20px; }
+  .status-bar { display:flex; flex-wrap:wrap; gap:24px; padding-top:20px; border-top:1px solid var(--border); font-size:12px; }
+  .status-item { color:var(--muted); }
+  .status-item span { color:var(--green); }
+
+  /* ── SECTION LABEL ── */
+  .section-label {
+    font-size:11px; letter-spacing:0.35em; color:var(--muted); text-transform:uppercase;
+    margin-bottom:20px; padding-bottom:10px; border-bottom:1px solid var(--border);
+    display:flex; align-items:center; gap:12px;
+  }
+  .section-label::before { content:'//'; color:var(--dim); }
+  .section-label .line { flex:1; height:1px; background:var(--border); }
+
+  /* ── PROJECTS ── */
+  .projects-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:16px; }
+  .project-card {
+    border:1px solid var(--border); padding:20px; position:relative;
+    transition:border-color 0.2s,background 0.2s; overflow:hidden; cursor:default;
+  }
+  .project-card::before {
+    content:''; position:absolute; top:0; left:0; width:3px; height:100%;
+    background:var(--accent); transform:scaleY(0); transform-origin:top; transition:transform 0.2s ease;
+  }
+  .project-card:hover { border-color:#444; background:var(--highlight); }
+  .project-card:hover::before { transform:scaleY(1); }
+  .project-thumb {
+    width:100%; aspect-ratio:16/9; object-fit:cover;
+    margin-bottom:14px; border:1px solid var(--border); display:block;
+  }
+  .project-thumb-placeholder {
+    width:100%; aspect-ratio:16/9; background:var(--highlight);
+    border:1px solid var(--border); display:flex; align-items:center; justify-content:center;
+    color:var(--dim); font-size:11px; letter-spacing:0.2em; margin-bottom:14px;
+  }
+  .project-id   { font-size:10px; color:var(--dim); letter-spacing:0.2em; margin-bottom:10px; }
+  .project-name { font-size:18px; color:var(--accent); margin-bottom:8px; font-family:'VT323',monospace; letter-spacing:0.05em; }
+  .project-desc { font-size:12px; color:var(--muted); line-height:1.7; margin-bottom:14px; }
+
+  /* ── STATES ── */
+  .state-box {
+    border:1px solid var(--border); padding:32px; text-align:center;
+    color:var(--muted); font-size:12px; letter-spacing:0.15em; grid-column:1/-1;
+  }
+  .state-box.error { border-color:var(--red); color:var(--red); }
+  .state-box.warn  { border-color:var(--yellow); color:var(--yellow); }
+  .blink { animation:blk 0.8s step-end infinite; }
+  @keyframes blk { 50%{opacity:0;} }
+
+  /* ── CONFIG NOTICE ── */
+  .config-notice {
+    border:1px solid var(--yellow); padding:20px 24px; margin-bottom:32px;
+    font-size:12px; line-height:2; display:none;
+  }
+  .config-notice .title { color:var(--yellow); letter-spacing:0.2em; font-size:13px; margin-bottom:8px; }
+  .config-notice code { background:#1a1500; color:var(--yellow); padding:1px 7px; border:1px solid #3a3000; font-family:inherit; }
+
+  /* ── SKILLS ── */
+  .skills-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:20px; }
+  .skill-group-title { font-size:10px; letter-spacing:0.25em; color:var(--muted); margin-bottom:12px; text-transform:uppercase; }
+  .skill-item { margin-bottom:10px; }
+  .skill-name { display:flex; justify-content:space-between; font-size:12px; color:var(--fg); margin-bottom:4px; }
+  .skill-pct  { color:var(--muted); font-size:11px; }
+  .skill-bar-track { height:2px; background:var(--border); }
+  .skill-bar-fill  { height:100%; background:var(--accent); width:0; transition:width 1.2s cubic-bezier(0.16,1,0.3,1); }
+
+  /* ── CONTACT ── */
+  .contact-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:12px; }
+  .contact-item {
+    border:1px solid var(--border); padding:16px 20px;
+    display:flex; flex-direction:column; gap:4px;
+    transition:border-color 0.2s,background 0.2s; cursor:pointer; text-decoration:none; color:inherit;
+  }
+  .contact-item:hover { border-color:#444; background:var(--highlight); }
+  .contact-label { font-size:10px; color:var(--dim); letter-spacing:0.2em; text-transform:uppercase; }
+  .contact-value { font-size:14px; color:var(--fg); }
+
+  /* ── FOOTER ── */
+  .footer {
+    margin-top:48px; padding-top:20px; border-top:1px solid var(--border);
+    display:flex; justify-content:space-between; flex-wrap:wrap;
+    gap:12px; font-size:11px; color:var(--dim); letter-spacing:0.15em;
+  }
+  .output { color:var(--muted); font-size:13px; line-height:1.9; }
+  .output .hi { color:var(--fg); }
+  .output .ok { color:var(--green); }
+  .reveal { opacity:0; transform:translateY(8px); transition:opacity 0.5s ease,transform 0.5s ease; }
+  .reveal.shown { opacity:1; transform:none; }
+  ::-webkit-scrollbar { width:4px; }
+  ::-webkit-scrollbar-track { background:var(--bg); }
+  ::-webkit-scrollbar-thumb { background:var(--border); }
+  @media(max-width:600px){
+    .window-body{padding:16px;}
+    .hero-title{font-size:52px;}
+    .projects-grid,.skills-grid,.contact-grid{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════
+     ⚙  КОНФИГУРАЦИЯ — замени 3 значения ниже
+     ═══════════════════════════════════════════════ -->
+<script>
+  const CTF_SPACE_ID    = '0pos6da61yup';        // напр. "a1b2c3d4e5f6"
+  const CTF_ACCESS_TOKEN = 'fLDk3Sjv30CQG2VnKNRAoexcUn7wSSKFEgd5vd92LkI';   // Delivery API Token
+  const CTF_CONTENT_TYPE = 'project';             // ID типа контента (можно оставить 'project')
+</script>
+<!-- ═══════════════════════════════════════════════ -->
+
+<div id="boot"><div id="boot-lines"></div></div>
+
+<div id="app">
+
+  <!-- CONFIG NOTICE -->
+  <div class="config-notice" id="config-notice">
+    <div class="title">⚠ CONTENTFUL НЕ НАСТРОЕН — ДЕМО РЕЖИМ</div>
+    Открой <strong>index.html</strong> в текстовом редакторе и замени 3 значения вверху файла.<br>
+    Читай <strong>SETUP.md</strong> — пошаговый гайд на 10 минут.
+  </div>
+
+  <!-- HERO -->
+  <div class="window reveal">
+    <div class="window-bar">
+      <div class="win-dots"><div class="win-dot"></div><div class="win-dot"></div><div class="win-dot"></div></div>
+      <div class="win-title">vertex@portfolio — bash — 900×600</div>
+    </div>
+    <div class="window-body">
+      <div class="prompt" style="margin-bottom:20px;">
+        <span class="prompt-user">vertex</span><span class="prompt-sym">@</span><span class="prompt-path">portfolio</span><span class="prompt-sym">&nbsp;~&nbsp;%&nbsp;</span>
+        <span class="prompt-cmd">whoami --verbose</span>
+      </div>
+      <div class="hero-title">VERTEX.AI</div>
+      <div class="hero-sub">AI DESIGNER &amp; CREATIVE TECHNOLOGIST</div>
+      <div class="output" style="margin-bottom:20px;">
+        <div><span class="hi">NAME&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>  Vertex Doe</div>
+        <div><span class="hi">ROLE&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>  AI-Augmented Product Designer</div>
+        <div><span class="hi">LOCATION </span>  Remote / Worldwide</div>
+        <div><span class="hi">STATUS&nbsp;&nbsp;&nbsp;</span>  <span class="ok">● AVAILABLE FOR WORK</span></div>
+      </div>
+      <div class="hero-desc">
+        Designing at the intersection of machine intelligence and human experience.
+        I build products, systems, and interfaces where AI is not a feature — it is the material.
+      </div>
+      <div class="status-bar">
+        <div class="status-item">Projects <span id="proj-count">—</span></div>
+        <div class="status-item">Clients <span>08</span></div>
+        <div class="status-item">Years <span>05</span></div>
+        <div class="status-item">Uptime <span>99.9%</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROJECTS -->
+  <div class="window reveal">
+    <div class="window-bar">
+      <div class="win-dots"><div class="win-dot"></div><div class="win-dot"></div><div class="win-dot"></div></div>
+      <div class="win-title" id="works-bar">ls ./works — connecting to contentful...</div>
+    </div>
+    <div class="window-body">
+      <div class="prompt" style="margin-bottom:20px;">
+        <span class="prompt-user">vertex</span><span class="prompt-sym">@</span><span class="prompt-path">portfolio</span><span class="prompt-sym">&nbsp;~/works&nbsp;%&nbsp;</span>
+        <span class="prompt-cmd">contentful fetch --type project --order -fields.year</span>
+      </div>
+      <div class="section-label">SELECTED WORKS <div class="line"></div></div>
+      <div class="projects-grid" id="projects-grid">
+        <div class="state-box">CONNECTING TO CONTENTFUL<span class="blink">_</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SKILLS -->
+  <div class="window reveal">
+    <div class="window-bar">
+      <div class="win-dots"><div class="win-dot"></div><div class="win-dot"></div><div class="win-dot"></div></div>
+      <div class="win-title">cat ./stack.json</div>
+    </div>
+    <div class="window-body">
+      <div class="prompt" style="margin-bottom:20px;">
+        <span class="prompt-user">vertex</span><span class="prompt-sym">@</span><span class="prompt-path">portfolio</span><span class="prompt-sym">&nbsp;~&nbsp;%&nbsp;</span>
+        <span class="prompt-cmd">cat stack.json | jq '.skills'</span>
+      </div>
+      <div class="section-label">SKILL STACK <div class="line"></div></div>
+      <div class="skills-grid">
+        <div class="skill-group">
+          <div class="skill-group-title">// DESIGN</div>
+          <div class="skill-item"><div class="skill-name"><span>Figma</span><span class="skill-pct">98%</span></div><div class="skill-bar-track"><div class="skill-bar-fill" data-pct="98"></div></div></div>
+          <div class="skill-item"><div class="skill-name"><span>Motion Design</span><span class="skill-pct">88%</span></div><div class="skill-bar-track"><div class="skill-bar-fill" data-pct="88"></div></div></div>
+          <div class="skill-item"><div class="skill-name"><span>Brand Systems</span><span class="skill-pct">92%</span></div><div class="skill-bar-track"><div class="skill-bar-fill" data-pct="92"></div></div></div>
+          <div class="skill-item"><div class="skill-name"><span>UX Research</span><span class="skill-pct">80%</span></div><div class="skill-bar-track"><div class="skill-bar-fill" data-pct="80"></div></div></div>
+        </div>
+        <div class="skill-group">
+          <div class="skill-group-title">// AI TOOLS</div>
+          <div class="skill-item"><div class="skill-name"><span>Prompt Engineering</span><span class="skill-pct">95%</span></div><div class="skill-bar-track"><div class="skill-bar-fill" data-pct="95"></div></div></div>
+          <div class="skill-item"><div class="skill-name"><span>Midjourney / SD</span><span class="skill-pct">91%</span></div><div class="skill-bar-track"><div class="skill-bar-fill" data-pct="91"></div></div></div>
+          <div class="skill-item"><div class="skill-name"><span>LLM Integration</span><span class="skill-pct">84%</span></div><div class="skill-bar-track"><div class="skill-bar-fill" data-pct="84"></div></div></div>
+          <div class="skill-item"><div class="skill-name"><span>ComfyUI / Nodes</span><span class="skill-pct">78%</span></div><div class="skill-bar-track"><div class="skill-bar-fill" data-pct="78"></div></div></div>
+        </div>
+        <div class="skill-group">
+          <div class="skill-group-title">// CODE</div>
+          <div class="skill-item"><div class="skill-name"><span>HTML / CSS</span><span class="skill-pct">90%</span></div><div class="skill-bar-track"><div class="skill-bar-fill" data-pct="90"></div></div></div>
+          <div class="skill-item"><div class="skill-name"><span>JavaScript</span><span class="skill-pct">76%</span></div><div class="skill-bar-track"><div class="skill-bar-fill" data-pct="76"></div></div></div>
+          <div class="skill-item"><div class="skill-name"><span>Python (scripts)</span><span class="skill-pct">70%</span></div><div class="skill-bar-track"><div class="skill-bar-fill" data-pct="70"></div></div></div>
+          <div class="skill-item"><div class="skill-name"><span>WebGL / Three.js</span><span class="skill-pct">65%</span></div><div class="skill-bar-track"><div class="skill-bar-fill" data-pct="65"></div></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTACT -->
+  <div class="window reveal">
+    <div class="window-bar">
+      <div class="win-dots"><div class="win-dot"></div><div class="win-dot"></div><div class="win-dot"></div></div>
+      <div class="win-title">ping vertex.ai — contact channels</div>
+    </div>
+    <div class="window-body">
+      <div class="prompt" style="margin-bottom:20px;">
+        <span class="prompt-user">vertex</span><span class="prompt-sym">@</span><span class="prompt-path">portfolio</span><span class="prompt-sym">&nbsp;~&nbsp;%&nbsp;</span>
+        <span class="prompt-cmd">cat contact.cfg</span>
+      </div>
+      <div class="section-label">OPEN CHANNELS <div class="line"></div></div>
+      <div class="contact-grid">
+        <a class="contact-item" href="/cdn-cgi/l/email-protection#452d2029292a0533203731203d6b242c"><div class="contact-label">EMAIL</div><div class="contact-value"><span class="__cf_email__" data-cfemail="7d15181111123d0b180f091805531c14">[email&#160;protected]</span></div></a>
+        <a class="contact-item" href="#"><div class="contact-label">TWITTER / X</div><div class="contact-value">@vertexdotai</div></a>
+        <a class="contact-item" href="#"><div class="contact-label">LINKEDIN</div><div class="contact-value">/in/vertexai</div></a>
+        <a class="contact-item" href="#"><div class="contact-label">DRIBBBLE</div><div class="contact-value">/vertex_ai</div></a>
+        <a class="contact-item" href="#"><div class="contact-label">GITHUB</div><div class="contact-value">/vertex-ai-design</div></a>
+        <a class="contact-item" href="#"><div class="contact-label">BEHANCE</div><div class="contact-value">/vertex_portfolio</div></a>
+      </div>
+      <div style="margin-top:28px;border-top:1px solid var(--border);padding-top:20px;">
+        <div class="prompt" style="margin-bottom:8px;">
+          <span class="prompt-user">vertex</span><span class="prompt-sym">@</span><span class="prompt-path">portfolio</span><span class="prompt-sym">&nbsp;~&nbsp;%&nbsp;</span>
+          <span class="prompt-cmd">echo $AVAILABILITY</span>
+        </div>
+        <div class="output">
+          <span class="ok">→</span> Open to freelance projects, creative collaborations, and full-time roles.<br>
+          <span class="ok">→</span> Response time: <span class="hi">&lt; 24h</span><br>
+          <span class="ok">→</span> Timezone: <span class="hi">UTC±0 / flexible</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer reveal">
+    <div>VERTEX.AI © 2025</div>
+    <div>BUILD v4.0.0-contentful</div>
+    <div id="clock">00:00:00</div>
+  </div>
+
+</div><!-- /app -->
+
+<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script>
+// ── BOOT ──────────────────────────────────────────────────────
+const msgs = [
+  {t:'BIOS v4.2.1 — VERTEX SYSTEM ARCHITECTURE', d:0},
+  {t:'Initializing memory subsystem...',          d:160, c:'ok'},
+  {t:'Loading design kernel modules...',          d:300, c:'ok'},
+  {t:'Connecting to Contentful CDN...',           d:440, c:'ok'},
+  {t:'Authenticating delivery token...',          d:580, c:'ok'},
+  {t:'Fetching content entries...',               d:720, c:'ok'},
+  {t:'Resolving asset URLs...',                   d:860, c:'ok'},
+  {t:'Loading creative stack...',                 d:1000,c:'ok'},
+  {t:'', d:1140},
+  {t:'████████████████████████ 100%',             d:1180},
+  {t:'', d:1340},
+  {t:'VERTEX.AI PORTFOLIO — READY',               d:1380},
+];
+const bootEl = document.getElementById('boot-lines');
+msgs.forEach(({t,d,c}) => {
+  setTimeout(() => {
+    const l = document.createElement('div');
+    l.className = 'boot-line' + (c ? ' '+c : '');
+    l.textContent = t;
+    bootEl.appendChild(l);
+  }, d);
+});
+setTimeout(() => {
+  document.getElementById('boot').classList.add('fade-out');
+  setTimeout(() => {
+    document.getElementById('boot').style.display = 'none';
+    document.getElementById('app').classList.add('visible');
+    initReveal();
+    animateBars();
+    loadProjects();
+  }, 600);
+}, 2100);
+
+// ── CONTENTFUL FETCH ──────────────────────────────────────────
+async function loadProjects() {
+  const grid    = document.getElementById('projects-grid');
+  const bar     = document.getElementById('works-bar');
+  const counter = document.getElementById('proj-count');
+  const notice  = document.getElementById('config-notice');
+
+  // Проверка конфигурации
+  if (CTF_SPACE_ID === 'YOUR_SPACE_ID' || CTF_ACCESS_TOKEN === 'YOUR_ACCESS_TOKEN') {
+    notice.style.display = 'block';
+    bar.textContent = 'ls ./works — demo mode (not configured)';
+    renderDemo(grid, counter);
+    return;
+  }
+
+  try {
+    // Contentful Delivery API — работает напрямую из браузера, без прокси!
+    const url = `https://cdn.contentful.com/spaces/${CTF_SPACE_ID}/entries`
+      + `?content_type=${CTF_CONTENT_TYPE}`
+      + `&order=-fields.year`
+      + `&include=1`          // подгружаем Assets (картинки) одним запросом
+      + `&access_token=${CTF_ACCESS_TOKEN}`;
+
+    const res = await fetch(url);
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.message || `HTTP ${res.status}`);
+    }
+    const data = await res.json();
+
+    // Строим словарь assets по id для быстрого поиска
+    const assets = {};
+    (data.includes?.Asset || []).forEach(a => {
+      assets[a.sys.id] = 'https:' + (a.fields.file?.url || '');
+    });
+
+    const items = data.items || [];
+    bar.textContent = `ls ./works — ${items.length} entries`;
+    counter.textContent = items.length + '+';
+
+    if (!items.length) {
+      grid.innerHTML = '<div class="state-box">NO ENTRIES FOUND — Add projects in Contentful</div>';
+      return;
+    }
+
+    grid.innerHTML = '';
+    items.forEach((item, i) => {
+      const f    = item.fields;
+      const name = f.title    || 'UNTITLED';
+      const desc = f.description || '';
+      const year = f.year     || '';
+      const imgId = f.image?.sys?.id;
+      const img   = imgId ? assets[imgId] : null;
+      const id    = String(i + 1).padStart(3, '0');
+
+      const card = document.createElement('div');
+      card.className = 'project-card';
+      card.innerHTML = `
+        ${img
+          ? `<img class="project-thumb" src="${img}?w=600&fm=webp&q=80" alt="${name}" loading="lazy">`
+          : `<div class="project-thumb-placeholder">NO PREVIEW</div>`}
+        <div class="project-id">PRJ-${id} / ${year}</div>
+        <div class="project-name">${name}</div>
+        <div class="project-desc">${desc}</div>
+      `;
+      grid.appendChild(card);
+    });
+
+  } catch (err) {
+    console.error(err);
+    grid.innerHTML = `
+      <div class="state-box error">
+        CONTENTFUL ERROR — ${err.message}<br><br>
+        Проверь SPACE_ID · ACCESS_TOKEN · Content Type ID
+      </div>`;
+    bar.textContent = 'ls ./works — fetch error';
+  }
+}
+
+// ── DEMO CARDS ────────────────────────────────────────────────
+function renderDemo(grid, counter) {
+  const demos = [
+    {id:'001',year:2025,name:'NEURAL CANVAS',   desc:'Generative image editor powered by diffusion models. Real-time style transfer with sub-200ms latency.'},
+    {id:'002',year:2025,name:'SIGNAL OS',       desc:'OS UI concept for AI-native computing. Command palette as primary interaction paradigm.'},
+    {id:'003',year:2024,name:'ECHOMIND',        desc:'LLM-powered second brain. Knowledge graph UI and retrieval interaction model.'},
+    {id:'004',year:2024,name:'VOID BRAND',      desc:'Complete brand identity system for an AI startup. Motion guidelines and component library.'},
+    {id:'005',year:2024,name:'LATENT SPACE',    desc:'Interactive data visualization for high-dimensional embeddings. Built for ML researchers.'},
+    {id:'006',year:2023,name:'ARCHETYPE',       desc:'AI-assisted design system generator. Input a brand token — get a full Figma component library.'},
+  ];
+  counter.textContent = '—';
+  grid.innerHTML = '<div class="state-box warn" style="grid-column:1/-1">DEMO MODE — Подключи Contentful чтобы показать реальные проекты</div>';
+  demos.forEach(p => {
+    const card = document.createElement('div');
+    card.className = 'project-card';
+    card.innerHTML = `
+      <div class="project-thumb-placeholder">DEMO</div>
+      <div class="project-id">PRJ-${p.id} / ${p.year}</div>
+      <div class="project-name">${p.name}</div>
+      <div class="project-desc">${p.desc}</div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+// ── SCROLL REVEAL ─────────────────────────────────────────────
+function initReveal() {
+  const obs = new IntersectionObserver((entries) => {
+    entries.forEach((e, i) => {
+      if (e.isIntersecting) {
+        setTimeout(() => e.target.classList.add('shown'), i * 80);
+        obs.unobserve(e.target);
+      }
+    });
+  }, {threshold: 0.05});
+  document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
+}
+
+// ── SKILL BARS ────────────────────────────────────────────────
+function animateBars() {
+  const obs = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        setTimeout(() => { e.target.style.width = e.target.dataset.pct + '%'; }, 200);
+        obs.unobserve(e.target);
+      }
+    });
+  }, {threshold: 0.1});
+  document.querySelectorAll('.skill-bar-fill').forEach(f => obs.observe(f));
+}
+
+// ── CLOCK ─────────────────────────────────────────────────────
+function tick() {
+  const n = new Date(), p
